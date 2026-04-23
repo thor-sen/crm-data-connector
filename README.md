@@ -1,4 +1,4 @@
-# CRM Data Connector
+# HubSpot Data Connector
 
 Pulls contact, company, and deal records from HubSpot's CRM API and saves them as local JSON files. Handles pagination automatically so you get complete datasets regardless of record count. Built as the data ingestion layer for the GTM automation engine — everything downstream (scoring, routing, analytics) starts with the data this connector pulls.
 
@@ -16,6 +16,10 @@ This is the first stage of the pipeline. It pulls raw CRM data from HubSpot, whi
 
 - **Cursor-based pagination over offset pagination** — HubSpot's v3 API uses `after` tokens. The connector follows these tokens until exhausted, so it works regardless of dataset size without needing to know total record count upfront.
 - **Graceful degradation on failure** — Rate limits, timeouts, and network errors save whatever data was collected rather than losing everything. A partial pull is more useful than no pull.
+
+**File-based JSON output as inspectable intermediate state.** The connector writes each pull to a local JSON file rather than streaming results directly to the next pipeline stage. Streaming is more efficient, but file output creates an intermediate artifact that anyone can open and inspect. When a downstream component misbehaves, the first question is always "what did HubSpot actually return?" Having the raw pull on disk answers that instantly. The tradeoff is disk usage and slightly more I/O, which is negligible for a pipeline processing hundreds to low thousands of companies.
+
+**Splitting contacts, companies, and deals into separate files.** HubSpot treats these as distinct object types with different schemas, and the downstream pipelines consume them independently. Writing them to separate files mirrors the API's conceptual model and lets each pipeline component read only what it needs without parsing past unrelated data.
 
 ## How to Run
 
